@@ -1,0 +1,268 @@
+using System.Collections.Generic;
+using Unity.VisualScripting;
+using UnityEngine;
+
+public class PieceManager : MonoBehaviour
+{
+    public static PieceManager Instance { get; private set; }
+    // 棋子位置映射：网格坐标 -> 棋子
+    private Dictionary<Vector2Int, ChessPiece> positionToPieceMap = new Dictionary<Vector2Int, ChessPiece>();
+
+    // 棋子引用列表
+    private List<ChessPiece> activePieces = new List<ChessPiece>();
+
+    public ChessPieceData currentPiece;
+
+    //棋子与自身规则的关联
+    public Dictionary<PieceType, IMovementRule> pieceMovementRules = new Dictionary<PieceType, IMovementRule>()
+    {
+        {PieceType.General, new GeneralMovementRule() },
+        {PieceType.Mandarin, new MandarinMovementRule() },
+        {PieceType.Elephant, new ElephantMovementRule() },
+        {PieceType.Horse, new HorseMovementRule() },
+        {PieceType.Chariot, new ChariotMovementRule() },
+        {PieceType.Cannon, new CannonMovementRule() },
+        {PieceType.Soldier, new SoldierMovementRule() },
+    };
+    [SerializeField]
+    private BoardGrid boardGrid;
+
+    //将和帅的数据
+    [SerializeField]
+    ChessPieceData redGeneralData;
+    [SerializeField]
+    ChessPieceData blackGeneralData;
+
+    Vector2Int redGeneralPos = new Vector2Int(5, 0);
+    Vector2Int blackGeneralPos = new Vector2Int(3, 9);
+
+    private void Awake()
+    {
+        if (Instance == null)
+        {
+            Instance = this;
+        }
+        else
+        {
+            Destroy(gameObject);
+        }
+    }
+
+    private void Start()
+    {
+        Invoke("GeneralInit", 0.1f);
+    }
+
+    public void GeneralInit ()
+    {
+        
+        CreateAndPlacePiece(redGeneralData, redGeneralPos);
+        ChessPiece blackGeneral = CreateAndPlacePiece(blackGeneralData, blackGeneralPos);
+        blackGeneral.MyCamp = PieceCamp.Black;
+    }
+
+    // 创建并放置一个新棋子
+    public ChessPiece CreateAndPlacePiece(ChessPieceData pieceData, Vector2Int gridPosition)
+    {
+        // 检查该位置是否已有棋子
+        if (positionToPieceMap.ContainsKey(gridPosition))
+        {
+            Debug.LogWarning($"位置 {gridPosition} 已有棋子！");
+            return null;
+        }
+
+        // 创建新棋子
+        ChessPiece piece = CreateNewPiece(pieceData,gridPosition);
+
+        // 放置到指定位置
+        PlacePieceAtPosition(piece, gridPosition);
+
+        // 添加到活跃棋子列表
+        activePieces.Add(piece);
+
+        return piece;
+    }
+
+    // 在指定位置放置棋子
+    public void PlacePieceAtPosition(ChessPiece piece, Vector2Int gridPosition)
+    {
+        // 更新棋子位置
+        Vector2 worldPos = boardGrid.GridToWorldPosition(gridPosition.x, gridPosition.y);
+        piece.transform.position = new Vector3(worldPos.x, worldPos.y, -0.5f);
+        piece.SetGridPosition(gridPosition);
+
+        // 更新位置映射
+        positionToPieceMap[gridPosition] = piece;
+
+        Debug.Log($"放置 {piece.MyData.pieceType} 到位置 {gridPosition}");
+    }
+
+
+
+    // 移动棋子到新位置
+    public bool MovePiece(ChessPiece piece, Vector2Int newPosition)
+    {
+        // 获取棋子当前位置
+        Vector2Int oldPosition = piece.MyGridPosition;
+
+        // 如果目标位置有棋子
+        if (positionToPieceMap.ContainsKey(newPosition))
+        {
+            ChessPiece targetPiece = positionToPieceMap[newPosition];
+
+            // 检查是否是敌方棋子（可以吃掉）
+            if (targetPiece.MyCamp != piece.MyCamp)
+            {
+                // 移除敌方棋子
+                RemovePiece(targetPiece);
+            }
+        }
+
+        // 移除旧的映射
+        positionToPieceMap.Remove(oldPosition);
+
+        // 更新到新位置
+        PlacePieceAtPosition(piece, newPosition);
+
+        Debug.Log($"移动棋子 {piece.MyData.pieceType} 从 {oldPosition} 到 {newPosition}");
+        return true;
+    }
+
+    // 获取指定位置的棋子
+    public ChessPiece GetPieceAtPosition(Vector2Int gridPosition)
+    {
+        positionToPieceMap.TryGetValue(gridPosition, out ChessPiece piece);
+        return piece;
+    }
+
+    // 移除指定位置的棋子
+    public ChessPiece RemovePieceAtPosition(Vector2Int gridPosition)
+    {
+        if (positionToPieceMap.TryGetValue(gridPosition, out ChessPiece piece))
+        {
+            RemovePiece(piece);
+            return piece;
+        }
+        return null;
+    }
+
+    // 移除棋子（从游戏中删除）
+    public void RemovePiece(ChessPiece piece)
+    {
+        Vector2Int position = piece.MyGridPosition;
+
+        // 从位置映射中移除
+        positionToPieceMap.Remove(position);
+
+        // 从活跃列表移除
+        activePieces.Remove(piece);
+
+        // 销毁游戏对象
+        Destroy(piece.gameObject);
+
+        Debug.Log($"移除棋子 {piece.MyData.pieceType} 从位置 {position}");
+    }
+
+    // 清空所有棋子
+    public void ClearAllPieces()
+    {
+        foreach (var piece in activePieces)
+        {
+            if (piece != null)
+            {
+                Destroy(piece.gameObject);
+            }
+        }
+
+        positionToPieceMap.Clear();
+        activePieces.Clear();
+
+        Debug.Log("已清空所有棋子");
+    }
+
+    // 检查位置是否被占用
+    public bool IsPositionOccupied(Vector2Int gridPosition)
+    {
+        return positionToPieceMap.ContainsKey(gridPosition);
+    }
+
+    // 获取所有棋子
+    public List<ChessPiece> GetAllPieces()
+    {
+        return new List<ChessPiece>(activePieces);
+    }
+
+    // 获取指定阵营的所有棋子
+    public List<ChessPiece> GetPiecesByCamp(PieceCamp camp)
+    {
+        List<ChessPiece> result = new List<ChessPiece>();
+        foreach (var piece in activePieces)
+        {
+            if (piece.MyCamp == camp)
+            {
+                result.Add(piece);
+            }
+        }
+        return result;
+    }
+
+    // 创建新棋子（私有方法）
+    private ChessPiece CreateNewPiece(ChessPieceData pieceData,Vector2Int gridPosition)
+    {
+        if (pieceData.visualPrefab == null)
+        {
+            Debug.LogError($"棋子数据 {pieceData.name} 的预制体为空！");
+            return null;
+        }
+        Vector2 worldPos = boardGrid.GridToWorldPosition(gridPosition.x, gridPosition.y);
+        /*float ZOffset = -1f; // 假设棋子在Z轴上有一个固定的偏移
+        Vector3 offsetPos = new Vector3(worldPos.x, worldPos.y, ZOffset);*/
+
+        GameObject pieceObj = Instantiate(pieceData.visualPrefab, Vector2.zero, Quaternion.identity,boardGrid.transform);
+        ChessPiece piece = pieceObj.GetComponent<ChessPiece>();
+        //ChessPiece chessPiece = pieceObj.GetComponent<ChessPiece>();
+        if (piece != null)
+        {
+            piece.Initialize(pieceData);
+            //chessPiece.SetGridPosition(new Vector2Int(spawnGridX, spawnGridY));
+        }
+        else
+        {
+            Debug.LogWarning($"棋子预制体 {pieceData.visualPrefab.name} 没有ChessPiece组件，正在添加...");
+            piece = pieceObj.AddComponent<ChessPiece>();
+        }
+        SetPieceCamp(piece);
+        piece.Initialize(pieceData);
+        return piece;
+    }
+
+    
+    private void SetPieceCamp(ChessPiece pieceData,PieceCamp pieceCamp = 0)
+    {
+        pieceData.MyCamp = PlayerRegister.Instance.Players[TurnManager.Instance.currentPlayerID].playerCamp;
+    }
+
+    // 调试：在Scene视图中显示棋子位置
+    private void OnDrawGizmosSelected()
+    {
+        if (boardGrid == null) return;
+
+        Gizmos.color = Color.red;
+
+        foreach (var kvp in positionToPieceMap)
+        {
+            if (kvp.Value != null)
+            {
+                Vector2 worldPos = boardGrid.GridToWorldPosition(kvp.Key.x, kvp.Key.y);
+                Gizmos.DrawWireSphere(new Vector3(worldPos.x, worldPos.y, 0), 0.3f);
+
+#if UNITY_EDITOR
+                UnityEditor.Handles.Label(
+                    new Vector3(worldPos.x, worldPos.y + 0.5f, 0),
+                    $"{kvp.Value.MyData.pieceType}\n{kvp.Key}"
+                );
+#endif
+            }
+        }
+    }
+}
