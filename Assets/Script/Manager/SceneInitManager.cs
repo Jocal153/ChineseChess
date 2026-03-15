@@ -1,3 +1,4 @@
+using Mirror;
 using TMPro;
 using UnityEngine;
 using UnityEngine.SceneManagement;
@@ -7,10 +8,17 @@ public class SceneInitManager : MonoBehaviour
 {
     public static SceneInitManager Instance { get; private set; }
 
+    //主页场景主机或客户端询问界面
+    [SerializeField]private Image hostOrClientConnectPanel;
+
+    Image panelGameObject;
+
+    NetworkManager networkManager;
     // 游戏场景棋子预制件
     [SerializeField] private GameObject piecePrefab;
     // 游戏场景测试玩家预制件
     [SerializeField] private GameObject playerPrefab;
+
 
     private void Awake()
     {
@@ -78,6 +86,12 @@ public class SceneInitManager : MonoBehaviour
 
     private void StartSceneInit()
     {
+        networkManager = FindObjectOfType<NetworkManager>();
+        if (networkManager == null)
+        {
+            Debug.LogError("StartSceneInit: 找不到 NetworkGameManager");
+            return;
+        }
         var prepareBtn = GameObject.Find("PrepareBtn")?.GetComponent<Button>();
         if (prepareBtn != null)
         {
@@ -87,14 +101,14 @@ public class SceneInitManager : MonoBehaviour
         var startBtn = GameObject.Find("StartBtn")?.GetComponent<Button>();
         if (startBtn != null)
         {
-            startBtn.onClick.AddListener(() => SceneManager.LoadScene("GameScene"));
+            startBtn.onClick.AddListener(CreateConnectPanel);
         }
     }
 
     private void GameSceneBasicSetup()
     {
         // 只创建玩家对象，不处理初始化逻辑
-        CreateTestPlayers();
+        //CreateTestPlayers();
     }
 
     private void CreateTestPlayers()
@@ -108,5 +122,19 @@ public class SceneInitManager : MonoBehaviour
         player2.GetComponent<NetworkPlayerManager>().playerID = 1;
 
         Debug.Log("测试玩家已创建，等待GameManager初始化游戏");
+    }
+
+    private void CreateConnectPanel()
+    {
+        if(panelGameObject != null)
+        {
+            //Debug.LogWarning("连接面板已存在，避免重复创建");
+            panelGameObject.gameObject.SetActive(true);
+            return;
+        }
+        Canvas canvas = FindObjectOfType<Canvas>();
+
+        //Vector3 screenPos = new Vector3(panelPos.rect.width / 2, panelPos.rect.height / 2, 0);
+        panelGameObject = Instantiate(hostOrClientConnectPanel,canvas.transform);
     }
 }

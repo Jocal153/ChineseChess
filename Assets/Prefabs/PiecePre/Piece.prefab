@@ -13,6 +13,8 @@ GameObject:
   - component: {fileID: 8830239366350984814}
   - component: {fileID: 5023697106453144705}
   - component: {fileID: 8624742732694753587}
+  - component: {fileID: 8116111865897915100}
+  - component: {fileID: -4497793496205722213}
   m_Layer: 0
   m_Name: Piece
   m_TagString: Untagged
@@ -100,7 +102,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: 
   _data: {fileID: 0}
-  _camp: 0
+  MyCamp: 0
   _gridPosition: {x: 0, y: 0}
   directPointPrefab: {fileID: 2688474855267601897, guid: c332c3dd30a6e94468e78918f08a5116, type: 3}
 --- !u!95 &5023697106453144705
@@ -145,3 +147,41 @@ BoxCollider:
   serializedVersion: 3
   m_Size: {x: 1.5703392, y: 1.6189737, z: 0.19999999}
   m_Center: {x: 0.000117222466, y: 0.0028724968, z: 0}
+--- !u!114 &8116111865897915100
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2688474855267601897}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: a2053f70377b0f842a4d6dd4b70c552d, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  syncMethod: 0
+  syncDirection: 0
+  syncMode: 0
+  syncInterval: 0
+  pieceId: -1
+  pieceType: 0
+  camp: 0
+  isOnBoard: 0
+  gridPosition: {x: 0, y: 0}
+--- !u!114 &-4497793496205722213
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2688474855267601897}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 9b91ecbcc199f4492b9a91e820070131, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  sceneId: 0
+  _assetId: 2620838405
+  serverOnly: 0
+  visibility: 0
+  hasSpawned: 0

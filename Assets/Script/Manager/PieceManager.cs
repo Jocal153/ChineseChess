@@ -5,15 +5,16 @@ using UnityEngine;
 public class PieceManager : MonoBehaviour
 {
     public static PieceManager Instance { get; private set; }
-    // 棋子位置映射：网格坐标 -> 棋子
+
+    // 位置到棋子的映射
     private Dictionary<Vector2Int, ChessPiece> positionToPieceMap = new Dictionary<Vector2Int, ChessPiece>();
 
-    // 棋子引用列表
+    // 活跃棋子列表
     private List<ChessPiece> activePieces = new List<ChessPiece>();
 
     public ChessPieceData currentPiece;
 
-    //棋子与自身规则的关联
+    // 棋子移动规则字典
     public Dictionary<PieceType, IMovementRule> pieceMovementRules = new Dictionary<PieceType, IMovementRule>()
     {
         {PieceType.General, new GeneralMovementRule() },
@@ -24,10 +25,11 @@ public class PieceManager : MonoBehaviour
         {PieceType.Cannon, new CannonMovementRule() },
         {PieceType.Soldier, new SoldierMovementRule() },
     };
+
     [SerializeField]
     private BoardGrid boardGrid;
 
-    //将和帅的数据
+    // 将帅的数据
     [SerializeField]
     ChessPieceData redGeneralData;
     [SerializeField]
@@ -50,18 +52,19 @@ public class PieceManager : MonoBehaviour
 
     private void Start()
     {
-        Invoke("GeneralInit", 0.1f);
+        // 修改点1：不在本地自动生成将帅，由服务器控制
+        // Invoke("GeneralInit", 0.1f);
     }
 
-    public void GeneralInit ()
+    // 修改点2：将这个方法改为 public，但只在服务器或RPC调用时使用
+    public void GeneralInit()
     {
-        
         CreateAndPlacePiece(redGeneralData, redGeneralPos);
         ChessPiece blackGeneral = CreateAndPlacePiece(blackGeneralData, blackGeneralPos);
         blackGeneral.MyCamp = PieceCamp.Black;
     }
 
-    // 创建并放置一个新棋子
+    // 创建并放置新棋子（只应由服务器调用）
     public ChessPiece CreateAndPlacePiece(ChessPieceData pieceData, Vector2Int gridPosition)
     {
         // 检查该位置是否已有棋子
@@ -72,7 +75,7 @@ public class PieceManager : MonoBehaviour
         }
 
         // 创建新棋子
-        ChessPiece piece = CreateNewPiece(pieceData,gridPosition);
+        ChessPiece piece = CreateNewPiece(pieceData, gridPosition);
 
         // 放置到指定位置
         PlacePieceAtPosition(piece, gridPosition);
@@ -97,9 +100,7 @@ public class PieceManager : MonoBehaviour
         Debug.Log($"放置 {piece.MyData.pieceType} 到位置 {gridPosition}");
     }
 
-
-
-    // 移动棋子到新位置
+    // 移动棋子到新位置（只应由服务器或RPC调用）
     public bool MovePiece(ChessPiece piece, Vector2Int newPosition)
     {
         // 获取棋子当前位置
@@ -113,15 +114,15 @@ public class PieceManager : MonoBehaviour
             // 检查是否是敌方棋子（可以吃掉）
             if (targetPiece.MyCamp != piece.MyCamp)
             {
-                // 移除敌方棋子
+                // 吃掉敌方棋子
                 RemovePiece(targetPiece);
             }
         }
 
-        // 移除旧的映射
+        // 移除旧位置的映射
         positionToPieceMap.Remove(oldPosition);
 
-        // 更新到新位置
+        // 放置到新位置
         PlacePieceAtPosition(piece, newPosition);
 
         Debug.Log($"移动棋子 {piece.MyData.pieceType} 从 {oldPosition} 到 {newPosition}");
@@ -146,7 +147,7 @@ public class PieceManager : MonoBehaviour
         return null;
     }
 
-    // 移除棋子（从游戏中删除）
+    // 移除棋子（从游戏中移除）
     public void RemovePiece(ChessPiece piece)
     {
         Vector2Int position = piece.MyGridPosition;
@@ -163,7 +164,7 @@ public class PieceManager : MonoBehaviour
         Debug.Log($"移除棋子 {piece.MyData.pieceType} 从位置 {position}");
     }
 
-    // 清空所有棋子
+    // 清除所有棋子
     public void ClearAllPieces()
     {
         foreach (var piece in activePieces)
@@ -177,7 +178,7 @@ public class PieceManager : MonoBehaviour
         positionToPieceMap.Clear();
         activePieces.Clear();
 
-        Debug.Log("已清空所有棋子");
+        Debug.Log("已清除所有棋子");
     }
 
     // 检查位置是否被占用
@@ -207,42 +208,90 @@ public class PieceManager : MonoBehaviour
     }
 
     // 创建新棋子（私有方法）
-    private ChessPiece CreateNewPiece(ChessPieceData pieceData,Vector2Int gridPosition)
+    private ChessPiece CreateNewPiece(ChessPieceData pieceData, Vector2Int gridPosition)
     {
         if (pieceData.visualPrefab == null)
         {
-            Debug.LogError($"棋子数据 {pieceData.name} 的预制体为空！");
+            Debug.LogError($"棋子数据 {pieceData.name} 的视觉预制体为空！");
             return null;
         }
-        Vector2 worldPos = boardGrid.GridToWorldPosition(gridPosition.x, gridPosition.y);
-        /*float ZOffset = -1f; // 假设棋子在Z轴上有一个固定的偏移
-        Vector3 offsetPos = new Vector3(worldPos.x, worldPos.y, ZOffset);*/
 
-        GameObject pieceObj = Instantiate(pieceData.visualPrefab, Vector2.zero, Quaternion.identity,boardGrid.transform);
+        Vector2 worldPos = boardGrid.GridToWorldPosition(gridPosition.x, gridPosition.y);
+
+        GameObject pieceObj = Instantiate(pieceData.visualPrefab, Vector2.zero, Quaternion.identity, boardGrid.transform);
         ChessPiece piece = pieceObj.GetComponent<ChessPiece>();
-        //ChessPiece chessPiece = pieceObj.GetComponent<ChessPiece>();
+
         if (piece != null)
         {
             piece.Initialize(pieceData);
-            //chessPiece.SetGridPosition(new Vector2Int(spawnGridX, spawnGridY));
         }
         else
         {
             Debug.LogWarning($"棋子预制体 {pieceData.visualPrefab.name} 没有ChessPiece组件，正在添加...");
             piece = pieceObj.AddComponent<ChessPiece>();
         }
-        SetPieceCamp(piece);
+
+        // 修改点3：不在这里设置阵营，由服务器通过NetworkPiece设置
+        // SetPieceCamp(piece);
+
         piece.Initialize(pieceData);
         return piece;
     }
 
-    
-    private void SetPieceCamp(ChessPiece pieceData,PieceCamp pieceCamp = 0)
+    // 修改点4：移除这个方法，阵营由NetworkPiece的SyncVar同步
+    /*
+    private void SetPieceCamp(ChessPiece pieceData, PieceCamp pieceCamp = 0)
     {
         pieceData.MyCamp = PlayerRegister.Instance.Players[TurnManager.Instance.currentPlayerID].playerCamp;
     }
+    */
 
-    // 调试：在Scene视图中显示棋子位置
+    // 修改点5：添加一个由网络调用的批量更新方法
+    public void SyncBoardFromNetwork(List<NetworkPieceData> networkPieces)
+    {
+        // 清除所有现有棋子
+        ClearAllPieces();
+
+        // 重新生成所有棋子
+        foreach (var netPiece in networkPieces)
+        {
+            if (netPiece.isOnBoard)
+            {
+                ChessPieceData data = GetPieceDataByType((PieceType)netPiece.pieceType, (PieceCamp)netPiece.camp);
+                if (data != null)
+                {
+                    ChessPiece piece = CreateAndPlacePiece(data, new Vector2Int(netPiece.gridX, netPiece.gridY));
+                    if (piece != null)
+                    {
+                        piece.MyCamp = (PieceCamp)netPiece.camp;
+
+                        // 确保NetworkPiece组件存在并设置ID
+                        NetworkPiece networkPiece = piece.GetComponent<NetworkPiece>();
+                        if (networkPiece == null)
+                            networkPiece = piece.gameObject.AddComponent<NetworkPiece>();
+
+                        networkPiece.pieceId = netPiece.pieceInstanceId;
+                    }
+                }
+            }
+        }
+    }
+
+    // 辅助方法：根据类型和阵营获取棋子数据
+    private ChessPieceData GetPieceDataByType(PieceType type, PieceCamp camp)
+    {
+        // 这里需要根据你的资源系统来实现
+        // 例如从全局配置中查找
+        if (camp == PieceCamp.Red && type == PieceType.General)
+            return redGeneralData;
+        if (camp == PieceCamp.Black && type == PieceType.General)
+            return blackGeneralData;
+
+        // 其他类型需要从你的配置中获取
+        return null;
+    }
+
+    // 调试可视化
     private void OnDrawGizmosSelected()
     {
         if (boardGrid == null) return;

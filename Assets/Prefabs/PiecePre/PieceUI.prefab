@@ -12,6 +12,8 @@ GameObject:
   - component: {fileID: 5013325866628442847}
   - component: {fileID: 8853694236815638033}
   - component: {fileID: 962385768857959204}
+  - component: {fileID: 3996595749165101915}
+  - component: {fileID: -7114304891058881979}
   m_Layer: 5
   m_Name: PieceUI
   m_TagString: Untagged
@@ -97,3 +99,39 @@ MonoBehaviour:
   spawnGridX: 0
   spawnGridY: 5
   zOffset: -0.5
+--- !u!114 &3996595749165101915
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 3136516508116453780}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 62daa6eb7f03faa47967b5fa3550f582, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  syncMethod: 0
+  syncDirection: 0
+  syncMode: 0
+  syncInterval: 0
+  pieceId: -1
+  pieceType: 0
+  camp: 0
+--- !u!114 &-7114304891058881979
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 3136516508116453780}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 9b91ecbcc199f4492b9a91e820070131, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  sceneId: 0
+  _assetId: 525762294
+  serverOnly: 0
+  visibility: 0
+  hasSpawned: 0

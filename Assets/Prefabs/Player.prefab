@@ -9,8 +9,8 @@ GameObject:
   serializedVersion: 6
   m_Component:
   - component: {fileID: 2325262721724959378}
-  - component: {fileID: 979096762902588033}
-  - component: {fileID: 8020038130746316600}
+  - component: {fileID: 5977506588453052529}
+  - component: {fileID: 8250162544441317443}
   m_Layer: 0
   m_Name: Player
   m_TagString: Untagged
@@ -33,7 +33,7 @@ Transform:
   m_Children: []
   m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
---- !u!114 &979096762902588033
+--- !u!114 &5977506588453052529
 MonoBehaviour:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
@@ -42,21 +42,36 @@ MonoBehaviour:
   m_GameObject: {fileID: 3144625832292983391}
   m_Enabled: 1
   m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 32eaa16d4cf21d547a29f837bd1048f1, type: 3}
+  m_Script: {fileID: 11500000, guid: 3b7b4ba5eddb789468e1750b722da810, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
---- !u!114 &8020038130746316600
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 3144625832292983391}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 25d16c18b8073c94681a961581130430, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: 
-  playerID: 0
-  isCurrentTurn: 0
+  syncMethod: 0
+  syncDirection: 0
+  syncMode: 0
+  syncInterval: 0
+  playerID: -1
   playerCamp: 0
+  isReady: 0
+  isHost: 0
+  selectedSquadId: 
+  playerName: "\u73A9\u5BB6"
+  isMyTurn: 0
+  directPointPrefab: {fileID: 2688474855267601897, guid: c332c3dd30a6e94468e78918f08a5116, type: 3}
+  locatedPointPrefab: {fileID: 2688474855267601897, guid: 47cfb2e1feac650468844a19fade96bc, type: 3}
+--- !u!114 &8250162544441317443
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 3144625832292983391}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 9b91ecbcc199f4492b9a91e820070131, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  sceneId: 0
+  _assetId: 4178234374
+  serverOnly: 0
+  visibility: 0
+  hasSpawned: 0

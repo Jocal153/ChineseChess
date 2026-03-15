@@ -59,6 +59,9 @@ public class NetworkGameManager : NetworkBehaviour
     [SerializeField] private PieceManager pieceManager;
     [SerializeField] private GameObject piecePrefab;
 
+    [Header("棋盘设置")]
+    [SerializeField] private ChessBoardSetup boardSetup;
+
     [Header("UI引用")]
     [SerializeField] private GameObject handPanel; // 手牌面板（显示未放置的棋子）
 
@@ -112,7 +115,8 @@ public class NetworkGameManager : NetworkBehaviour
             boardGrid = FindObjectOfType<BoardGrid>();
         if (pieceManager == null)
             pieceManager = FindObjectOfType<PieceManager>();
-
+        if (boardSetup == null)
+            boardSetup = GetComponent<ChessBoardSetup>();
         if (pieceManager != null)
             movementRules = pieceManager.pieceMovementRules;
     }
@@ -121,6 +125,12 @@ public class NetworkGameManager : NetworkBehaviour
     {
         base.OnStartServer();
         Debug.Log("NetworkGameManager: 服务器启动");
+
+        // 在服务器上生成棋盘
+        if (boardSetup != null)
+        {
+            boardSetup.SetupBoardForNetwork();
+        }
     }
 
     public override void OnStartClient()
@@ -619,12 +629,16 @@ public class NetworkGameManager : NetworkBehaviour
                 gamePieceUI.InitPieceUI();
             }
 
-            // 添加NetworkHandPiece组件
+            // 添加或获取NetworkHandPiece组件
             var handPiece = uiObj.GetComponent<NetworkHandPiece>();
             if (handPiece == null)
                 handPiece = uiObj.AddComponent<NetworkHandPiece>();
 
-            handPiece.Initialize(data, pieceData.pieceInstanceId);
+            // 初始化（服务器端）
+            if (isServer)
+            {
+                handPiece.Initialize(data, pieceData.pieceInstanceId);
+            }
 
             handUIPieces[pieceData.pieceInstanceId] = uiObj;
         }
